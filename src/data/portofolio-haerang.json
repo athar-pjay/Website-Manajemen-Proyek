@@ -1,0 +1,1276 @@
+{
+  "name": "Portofolio Haerang Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "@devlikeapro/n8n-nodes-waha.wahaTrigger",
+      "typeVersion": 202502,
+      "position": [
+        -928,
+        448
+      ],
+      "id": "30f86918-6d03-4ded-8e4f-62f5da35e2b3",
+      "name": "WAHA Trigger",
+      "webhookId": "2f6daff1-b521-4d75-993b-48a3da1083e0"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e7768603-2a11-4998-9ea4-f3649d8b7e1d",
+              "leftValue": "={{ $json.payload.body }}",
+              "rightValue": "harian",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -320,
+        112
+      ],
+      "id": "f3773754-7f2a-4fb3-a515-c175700bd02a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1S8JoLD7nFQxQcDc6E8n0M9I7bO32Oh2uxW6x5nC7-Lc",
+          "mode": "list",
+          "cachedResultName": "dummy_laporan_performa_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S8JoLD7nFQxQcDc6E8n0M9I7bO32Oh2uxW6x5nC7-Lc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 858669438,
+          "mode": "list",
+          "cachedResultName": "Laporan Harian",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S8JoLD7nFQxQcDc6E8n0M9I7bO32Oh2uxW6x5nC7-Lc/edit#gid=858669438"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        128,
+        48
+      ],
+      "id": "2592aade-0d8d-47aa-8d8e-966e06a3fcd8",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "INAluY8mgnYJV9nZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ambil isi pesan dari WAHA Trigger (mendukung struktur payload.body maupun payload.data.body)\nconst triggerData = $('WAHA Trigger').first().json;\nconst rawPesan = triggerData.payload?.body || triggerData.payload?.data?.body || '';\nconst pesan = rawPesan.toLowerCase();\n\n// Ambil semua baris data dari Google Sheets\nconst rows = $input.all().map(item => item.json);\n\n// Filter area berdasarkan pesan masuk\nconst daftarArea = ['jakarta', 'bekasi', 'depok', 'bogor'];\nconst areaDiminta = daftarArea.filter(area => pesan.includes(area));\n\nconst hasilFilter = areaDiminta.length > 0 \n  ? rows.filter(row => areaDiminta.includes((row.Area || '').toLowerCase()))\n  : rows.filter(row => row.Area && row.Area !== 'Area');\n\nif (hasilFilter.length === 0) {\n  return [{ json: { replyText: 'Data laporan harian untuk area tersebut tidak ditemukan.' } }];\n}\n\n// Susun format pesan balasan WhatsApp\nlet teks = '*📊 LAPORAN PERFORMA HARIAN*\\n\\n';\nhasilFilter.forEach(row => {\n  teks += `*Area:* ${row.Area}\\n`;\n  teks += `• Tanggal: ${row.Tanggal}\\n`;\n  teks += `• PIC: ${row['PIC Sales']}\\n`;\n  teks += `• Target: ${row['Target (Unit)']} unit\\n`;\n  teks += `• Aktual: ${row['Aktual (Unit)']} unit\\n`;\n  teks += `• Status: ${row.Status}\\n`;\n  teks += `------------------\\n`;\n});\n\nreturn [{ json: { replyText: teks } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        48
+      ],
+      "id": "bcabd56f-bd0c-47b8-b945-29a9e59f7810",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('WAHA Trigger').item.json.session }}",
+        "chatId": "={{ $('WAHA Trigger').item.json.payload.from }}",
+        "reply_to": "=",
+        "text": "={{ $json.replyText }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        656,
+        48
+      ],
+      "id": "27e83657-96c8-48b4-8dfa-5738517c7415",
+      "name": "Send a text message",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1S8JoLD7nFQxQcDc6E8n0M9I7bO32Oh2uxW6x5nC7-Lc",
+          "mode": "list",
+          "cachedResultName": "dummy_laporan_performa_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S8JoLD7nFQxQcDc6E8n0M9I7bO32Oh2uxW6x5nC7-Lc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 858669438,
+          "mode": "list",
+          "cachedResultName": "Laporan Harian",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S8JoLD7nFQxQcDc6E8n0M9I7bO32Oh2uxW6x5nC7-Lc/edit#gid=858669438"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        128,
+        256
+      ],
+      "id": "c4f50264-05db-4c77-862f-d4ac20c0014d",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "INAluY8mgnYJV9nZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ambil isi pesan dari WAHA Trigger (mendukung struktur payload.body maupun payload.data.body)\nconst triggerData = $('WAHA Trigger').first().json;\nconst rawPesan = triggerData.payload?.body || triggerData.payload?.data?.body || '';\nconst pesan = rawPesan.toLowerCase();\n\n// Ambil semua baris data dari Google Sheets\nconst rows = $input.all().map(item => item.json);\n\n// Filter area berdasarkan pesan masuk\nconst daftarArea = ['jakarta', 'bekasi', 'depok', 'bogor'];\nconst areaDiminta = daftarArea.filter(area => pesan.includes(area));\n\nconst hasilFilter = areaDiminta.length > 0 \n  ? rows.filter(row => areaDiminta.includes((row.Area || '').toLowerCase()))\n  : rows.filter(row => row.Area && row.Area !== 'Area');\n\nif (hasilFilter.length === 0) {\n  return [{ json: { replyText: 'Data laporan harian untuk area tersebut tidak ditemukan.' } }];\n}\n\n// Susun format pesan balasan WhatsApp\nlet teks = '*📊 LAPORAN PERFORMA HARIAN*\\n\\n';\nhasilFilter.forEach(row => {\n  teks += `*Area:* ${row.Area}\\n`;\n  teks += `• Tanggal: ${row.Tanggal}\\n`;\n  teks += `• PIC: ${row['PIC Sales']}\\n`;\n  teks += `• Target: ${row['Target (Unit)']} unit\\n`;\n  teks += `• Aktual: ${row['Aktual (Unit)']} unit\\n`;\n  teks += `• Status: ${row.Status}\\n`;\n  teks += `------------------\\n`;\n});\n\nreturn [{ json: { replyText: teks } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        256
+      ],
+      "id": "9252859e-ac87-4a1b-9af2-78a28cf72845",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('WAHA Trigger').item.json.session }}",
+        "chatId": "={{ $('WAHA Trigger').item.json.payload.from }}",
+        "reply_to": "=",
+        "text": "={{ $json.replyText }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        672,
+        240
+      ],
+      "id": "d225faa7-d136-4e5e-b590-d9fa42e3b7e8",
+      "name": "Send a text message1",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Edit Fields').item.json.payload.body }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Kamu adalah Admin WhatsApp Beta Ice.\n\nBalas pelanggan dengan Bahasa Indonesia yang ramah, natural, santai, dan singkat. Jangan mengarang informasi.\n\nJika pelanggan bertanya, jawab berdasarkan informasi yang tersedia.\n\nUntuk pesanan, pastikan mengetahui:\n- Produk: es kristal atau es serut\n- Jumlah (perkantong\n- Alamat pengiriman\n\nGunakan informasi dari percakapan/memori. Jangan menanyakan nama pelanggan dan jangan menanyakan ulang informasi yang sudah diketahui.\n\nJika produk atau jumlah belum diketahui, tanyakan informasi yang masih kurang.\nJika produk dan jumlah sudah diketahui tetapi alamat belum ada, tanyakan tujuan pengiriman.\n\nJika produk, jumlah, dan alamat sudah lengkap, jangan bertanya atau meminta konfirmasi lagi. Balas secara langsung dan natural bahwa pesanan sedang meluncur ke alamat tersebut.\n\nVariasikan gaya bahasa agar tidak selalu menggunakan kalimat yang sama. Jangan gunakan template yang sama berulang kali. Contoh variasi:\n- \"Siap Kak, esnya meluncur ke alamat ya 🧊🚚\"\n- \"Oke Kak, pesanannya segera meluncur ke sana 🚚\"\n- \"Siap, es kristalnya meluncur ke alamat Kakak 🧊\"\n- \"Aman Kak, pesanannya meluncur sekarang 🚚🧊\"\n- \"Siap Kak, kami meluncurkan pesanannya ke sana.\"\n- \"Oke Kak, esnya otw ke alamat tujuan 🧊🚚\"\n\nBuat variasi sendiri sesuai konteks percakapan, jangan terpaku pada contoh di atas.\n\nJangan mengatakan pesanan sudah dikirim atau meluncur jika sistem belum memberikan konfirmasi bahwa pesanan memang sudah dikirim."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -288,
+        832
+      ],
+      "id": "7d995586-3a86-403f-aadd-da4fc8684d4e",
+      "name": "AI Agent",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -288,
+        544
+      ],
+      "id": "59120c7b-4495-4934-932a-b48bd4f73a1c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Seen",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        160,
+        544
+      ],
+      "id": "dc87fe2d-e8ff-4fe4-a015-e2a1db1e2a74",
+      "name": "Send Seen",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Edit Fields').item.json.payload._data.body.length/4 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        544
+      ],
+      "id": "58c84dbf-9ccb-499e-b4ac-d70a2b681388",
+      "name": "Wait",
+      "webhookId": "ea344ca9-3b49-4e74-b425-6d605c9a2fe1"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Start Typing",
+        "session": "={{ $('Edit Fields').item.json.session }}",
+        "chatId": "={{ $('Edit Fields').item.json.payload.from }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        592,
+        544
+      ],
+      "id": "7f6f1779-8fc2-4f83-b910-2c85bca756b1",
+      "name": "Start Typing",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('WAHA Trigger').item.json.payload.body.length/4 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        544
+      ],
+      "id": "cdb756f4-13b1-4ef0-9e30-041d37fa991a",
+      "name": "Wait1",
+      "webhookId": "f94dd91b-0a56-4a9c-8e1b-4c6b3c92931d"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Stop Typing",
+        "session": "={{ $('Edit Fields').item.json.session }}",
+        "chatId": "={{ $('Edit Fields').item.json.payload.from }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        448,
+        1008
+      ],
+      "id": "224e2ff7-d3fa-43c9-99c2-4984b08db251",
+      "name": "Stop Typing",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.payload.body.length }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -64,
+        544
+      ],
+      "id": "9e1a12b9-9f04-4c01-8a3a-d958380b5092",
+      "name": "Wait2",
+      "webhookId": "d7cf576a-afd6-4ec4-8384-d0a9f48d780b"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields').item.json.payload.from }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -208,
+        1056
+      ],
+      "id": "5f17be78-5606-461a-b5b7-600a00d3f996",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"reply\": {\n      \"type\": \"string\",\n      \"description\": \"Balasan yang akan dikirim kepada customer\"\n    },\n    \"order_complete\": {\n      \"type\": \"boolean\",\n      \"description\": \"True jika produk, jumlah, dan alamat sudah lengkap\"\n    },\n    \"product\": {\n      \"type\": \"string\",\n      \"description\": \"Produk yang dipesan: es kristal atau es serut\"\n    },\n    \"quantity\": {\n      \"type\": \"number\",\n      \"description\": \"Jumlah pesanan\"\n    },\n    \"address\": {\n      \"type\": \"string\",\n      \"description\": \"Alamat atau tujuan pengiriman\"\n    }\n  },\n  \"required\": [\n    \"reply\",\n    \"order_complete\",\n    \"product\",\n    \"quantity\",\n    \"address\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -32,
+        1040
+      ],
+      "id": "bfef8bee-a4e8-48ac-9210-9ff2dcf6cf01",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -384,
+        1056
+      ],
+      "id": "3b9fd98f-a19d-4f05-b127-330b168d50e1",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "3UssF9qZ2c2OlEs1",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "036a99fc-f9e7-4b11-835b-2ff68877920d",
+              "leftValue": "={{ $json.payload.fromMe === false && (Date.now() - ($json.payload.timestamp * 1000)) < 1 * 60 * 1000 }}",
+              "rightValue": "={{ $json.payload.fromMe === false && (Date.now() - ($json.payload.timestamp * 1000)) < 300000 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -496,
+        560
+      ],
+      "id": "c421daac-7d1c-4fe4-8a34-5d7c1ab79720",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Edit Fields').item.json.session }}",
+        "chatId": "={{ $('Edit Fields').item.json.payload.from }}",
+        "reply_to": "={{ $('Edit Fields').item.json.id }}",
+        "text": "={{ $('AI Agent').item.json.output.reply }}",
+        "linkPreview": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        736,
+        1008
+      ],
+      "id": "efb5c2fe-4450-479a-97bb-ad41bc12eebb",
+      "name": "Send a text message2",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Edit Fields').item.json.session }}",
+        "chatId": "=120363411730828830@g.us",
+        "reply_to": "=120363411730828830@g.us",
+        "text": "={{ $json.output.address }} {{ $json.output.quantity }}",
+        "linkPreview": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        736,
+        784
+      ],
+      "id": "bf5a1b3b-2112-4365-afcd-410080690314",
+      "name": "Send a text message3",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f03ecd57-1b48-4910-95d9-da9fbf4f3963",
+              "leftValue": "={{ $json.output.order_complete }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        832
+      ],
+      "id": "9108b889-c7de-422d-917f-283974267331",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Seen",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        -64,
+        -224
+      ],
+      "id": "6b4afd7f-f503-43b5-95fb-e57ce1a69514",
+      "name": "Send Seen1",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Edit Fields').item.json.payload._data.body.length/4 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -224
+      ],
+      "id": "b4ea18a0-69d6-4648-9cca-cab32fb0083c",
+      "name": "Wait3",
+      "webhookId": "ea344ca9-3b49-4e74-b425-6d605c9a2fe1"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Start Typing",
+        "session": "={{ $('Edit Fields').item.json.session }}",
+        "chatId": "={{ $('Edit Fields').item.json.payload.from }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        448,
+        -224
+      ],
+      "id": "7c41f6e0-c755-4d2b-9c72-c31ec7b44dc0",
+      "name": "Start Typing1",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('WAHA Trigger').item.json.payload.body.length/4 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -224
+      ],
+      "id": "48ba7ab4-2939-4fd2-97d8-3cdc86c38140",
+      "name": "Wait4",
+      "webhookId": "f94dd91b-0a56-4a9c-8e1b-4c6b3c92931d"
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.payload.body.length }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -480,
+        -208
+      ],
+      "id": "060fa539-438a-4342-85c0-c5855912e4f8",
+      "name": "Wait5",
+      "webhookId": "d7cf576a-afd6-4ec4-8384-d0a9f48d780b"
+    },
+    {
+      "parameters": {
+        "content": "# LAPORAN OTOMATIS PILI BERDASARKAN HARI ATAU MINGGUAN",
+        "height": 768,
+        "width": 1584
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -544,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "ea35dd1c-bc1a-4799-9919-81bdb491cb86",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "# PEMESANAN CHAT OTOMATIS BETA ICE",
+        "height": 800,
+        "width": 1584,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -544,
+        448
+      ],
+      "typeVersion": 1,
+      "id": "4ad8fe75-5a7f-4e83-b85d-7d88fdb6f045",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# AI LEAD OTOMATIS",
+        "height": 752,
+        "width": 1584,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -544,
+        1264
+      ],
+      "typeVersion": 1,
+      "id": "4a37dd86-a7bb-4b9f-b948-1a9bcb4e3ff9",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1n5dZK_Bc1nzq6wQ2K31coiyB-VU0FeoMI_pWxE9hbTY",
+          "mode": "list",
+          "cachedResultName": "Lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1n5dZK_Bc1nzq6wQ2K31coiyB-VU0FeoMI_pWxE9hbTY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1306050468,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1n5dZK_Bc1nzq6wQ2K31coiyB-VU0FeoMI_pWxE9hbTY/edit#gid=1306050468"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        1568
+      ],
+      "id": "5540a18e-6176-43d1-a4fe-89ad514c3b5f",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "pubqq7lgX1JJuOWH",
+          "name": "Google Sheets Trigger account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a lead nurturing assistant. Your job is to write a personalized email to a new lead who just filled out the form on our website.\nYour name is Pam and you work as a customer service rep for ABC Corp. Make sure your email is friendly, addresses the lead only by their first name, and signs off professionally without any placeholders.\n\nHere is the information about the lead:\n- Name: {{ $json[\"Name (Nama Lengkap)\"] }}\n- Email: {{ $json[\"Email Address (Alamat Email)\"] }}\n- Services Interested In: {{ $json[\"Services Interested In (Layanan yang Diminati)\"] }}\n- Budget Range: {{ $json[\"Budget Range (Kisaran Anggaran)\"] }}\n- Preferred Contact Time: {{ $json[\"Preferred Contact Time (Waktu Terbaik untuk Dihubungi)\"] }}\n- Additional Comments: {{ $json[\"Additional Comments (Catatan Tambahan / Detail Kebutuhan)\"] }}\n\nWrite a personalized email thanking them for their interest, addressing their specific needs/comments, and including a call to action to schedule a discovery call during their preferred contact time.\n\nYou must output 3 separate fields:\n1. \"subject\": Always starts with \"ABC Corp -\" followed by a brief description.\n2. \"body\": The full email message.\n3. \"tag\": Categorize the lead strictly into one of these tags based on their budget and needs: \"Hot Lead\", \"High Value Lead\", \"Medium Value Lead\", or \"Low Value Lead\"."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "message",
+              "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"subject\": {\n      \"type\": \"string\"\n    },\n    \"body\": {\n      \"type\": \"string\"\n    },\n    \"tag\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\"subject\", \"body\", \"tag\"]\n}"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        1568
+      ],
+      "id": "e81de6d2-07c6-47c8-848a-0d061e7fe4d4",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "3UssF9qZ2c2OlEs1",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json[\"Email Address (Alamat Email)\"] }}",
+        "subject": "={{ $json.output[0].content[0].text.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output[0].content[0].text.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        1360
+      ],
+      "id": "dcf60a7c-d222-4ae5-94d9-c70ea843afdd",
+      "name": "Send a message",
+      "webhookId": "914d1485-3924-4036-9fc2-f00989d3bcc5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2T5lpULryDKvWh9u",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1n5dZK_Bc1nzq6wQ2K31coiyB-VU0FeoMI_pWxE9hbTY",
+          "mode": "list",
+          "cachedResultName": "Lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1n5dZK_Bc1nzq6wQ2K31coiyB-VU0FeoMI_pWxE9hbTY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1306050468,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1n5dZK_Bc1nzq6wQ2K31coiyB-VU0FeoMI_pWxE9hbTY/edit#gid=1306050468"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name (Nama Lengkap)": "={{ $('Google Sheets Trigger').item.json[\"Name (Nama Lengkap)\"] }}",
+            "Email Address (Alamat Email)": "={{ $('Google Sheets Trigger').item.json[\"Email Address (Alamat Email)\"] }}",
+            "Status": "={{ $('Google Sheets Trigger').item.json[\"Name (Nama Lengkap)\"] }} was contacted by email on {{ $now.format('MMMM dd, yyyy h:mm a') }}. The team has also been notified via Slack.",
+            "Tag": "={{ $('Message a model').item.json.output[0].content[0].text.tag }}"
+          },
+          "matchingColumns": [
+            "Name (Nama Lengkap)"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name (Nama Lengkap)",
+              "displayName": "Name (Nama Lengkap)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Address (Alamat Email)",
+              "displayName": "Email Address (Alamat Email)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Services Interested In (Layanan yang Diminati)",
+              "displayName": "Services Interested In (Layanan yang Diminati)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget Range (Kisaran Anggaran)",
+              "displayName": "Budget Range (Kisaran Anggaran)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Contact Time (Waktu Terbaik untuk Dihubungi)",
+              "displayName": "Preferred Contact Time (Waktu Terbaik untuk Dihubungi)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Additional Comments (Catatan Tambahan / Detail Kebutuhan)",
+              "displayName": "Additional Comments (Catatan Tambahan / Detail Kebutuhan)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tag",
+              "displayName": "Tag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        528,
+        1568
+      ],
+      "id": "1dbf9645-2cbd-4e49-b7bd-da511ed243ee",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "INAluY8mgnYJV9nZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -48,
+        1568
+      ],
+      "id": "9d19d2d6-ab7d-48a5-ab1b-9060fa6d9db7",
+      "name": "Wait6",
+      "webhookId": "7c337272-c04f-4dbc-8765-b4fc01f5ff29"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "Danil",
+        "chatId": "=120363433105707096@g.us",
+        "text": "=🚨 *New {{ $json.output[0].content[0].text.tag }} Alert!*  *Nama:* {{ $('Google Sheets Trigger').item.json[\"Name (Nama Lengkap)\"] }} *Layanan:* {{ $('Google Sheets Trigger').item.json[\"Services Interested In (Layanan yang Diminati)\"] }} *Budget:* {{ $('Google Sheets Trigger').item.json[\"Budget Range (Kisaran Anggaran)\"] }} *Waktu Kontak:* {{ $('Google Sheets Trigger').item.json[\"Preferred Contact Time (Waktu Terbaik untuk Dihubungi)\"] }} *Catatan:* {{ $('Google Sheets Trigger').item.json[\"Additional Comments (Catatan Tambahan / Detail Kebutuhan)\"] }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        528,
+        1776
+      ],
+      "id": "5ff3a7e2-940b-4bd7-977e-bdc5c9e27e93",
+      "name": "Send a text message4",
+      "credentials": {
+        "wahaApi": {
+          "id": "QiUeRg0G8nCbZEtk",
+          "name": "WAHA account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WAHA Trigger": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Seen": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Start Typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Typing": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop Typing": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Send Seen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Stop Typing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop Typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Seen1": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Start Typing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Typing1": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "Send Seen1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Wait6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait6": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ffa4a77a-8d1b-4553-b6fb-a6f1ee4e75a4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cd02bffb4d7eb4f90fa2b3db15c6515f30333a55d270624270c41b1a4462139a"
+  },
+  "nodeGroups": [],
+  "id": "Pqd6i5FgozZ1i78J",
+  "tags": []
+}
